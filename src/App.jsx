@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { lookupBooks } from "./bookSearch.mjs";
+import { useCloudLibrary } from "./useCloudLibrary.jsx";
 
 // ─── BRAND TOKENS ─────────────────────────────────────────────────────────────
 const C = {
@@ -247,11 +248,7 @@ function exportBooksToFile(books,readers) {
   URL.revokeObjectURL(url);
 }
 
-function importBooksFromFile(file, callback) {
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const parsed = JSON.parse(e.target.result);
+function validateLibraryPayload(parsed) {
       const raw = Array.isArray(parsed?.books) ? parsed.books : (Array.isArray(parsed) ? parsed : null);
       if (!raw) throw new Error("bad format");
       const migrated=raw.map(migrateBook);
@@ -267,7 +264,14 @@ function importBooksFromFile(file, callback) {
       const hasProfiles=Array.isArray(parsed?.readers);
       if(hasProfiles&&raw.some(b=>b.readerId!=null&&!validReaderId(b.readerId)))throw Error('Invalid book reader');
       const readers=normalizeReaders(hasProfiles?parsed.readers:[primaryReader()],migrated,hasProfiles);
-      callback({books:migrated,readers});
+      return {books:migrated,readers};
+}
+function importBooksFromFile(file, callback) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      callback(validateLibraryPayload(parsed));
     } catch {
       callback(null); // signals failure to the caller
     }
@@ -900,6 +904,23 @@ function BottomNav({ tab, onTab }) {
 }
 
 // ─── ROOT ─────────────────────────────────────────────────────────────────────
+function CloudPanel({sync,library,onBack}) {
+  const [email,setEmail]=useState(''),[password,setPassword]=useState('');
+  const size=new Blob([JSON.stringify(library)]).size;
+  const sessions=library.books.reduce((n,b)=>n+b.log.length,0);
+  const r=sync.review;
+  return <div style={shell}><TopBar title="Cloud & storage" onBack={onBack}/><div style={body}>
+    <Card><div style={heading}>Your reading library</div><p style={small}>All readers on this device</p><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginTop:16}}>{[['Readers',library.readers.length],['Books',library.books.length],['Reading sessions',sessions],['Local library size',(size/1000).toFixed(1)+' KB']].map(([k,v])=><div key={k}><div style={small}>{k}</div><strong style={{color:C.teal,fontSize:22}}>{v}</strong></div>)}</div><BtnSecondary onClick={()=>exportBooksToFile(library.books,library.readers)}>Export complete backup</BtnSecondary></Card>
+    <Card><div style={heading}>Family cloud sync</div><p role="status" style={{...small,color:C.teal,overflowWrap:'anywhere'}}>{sync.status}</p>{sync.last&&<p style={small}>Last successful sync: {new Date(sync.last).toLocaleString()}</p>}
+    {!sync.available?<p style={small}>Cloud is not configured in this build. Local reading is still available.</p>:!sync.session?<><p style={small}>Optional. Sign in with your approved parent account to connect the shared library. Your existing reading data stays on this device until you choose what to sync.</p><Field label="Email"><PaceInput type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Password"><PaceInput type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field><BtnPrimary onClick={()=>{if(!sync.busy&&email&&password){sync.signIn(email,password);setPassword('')}}}>{sync.busy?'Signing in…':'Sign in'}</BtnPrimary></>:<><p style={{...small,overflowWrap:'anywhere'}}>Signed in as {sync.session.user.email}</p>{!r&&<BtnPrimary onClick={()=>{if(!sync.busy)(sync.active?sync.sync():sync.connect())}}>{sync.busy?'Checking…':sync.active?'Sync now':'Connect family library'}</BtnPrimary>}<BtnSecondary onClick={()=>{if(!sync.busy)sync.signOut()}}>Sign out (keep local data)</BtnSecondary></>}
+    </Card>
+    {r&&<Card style={{border:`1px solid ${C.gold}`}}><div style={heading}>{r.remote===null?'Start your family library':'Review both libraries'}</div><p style={small}>{r.remote===null?'No cloud library exists yet. Upload only a test library during preview.':'Pace will not merge or replace different libraries automatically. Export both copies before choosing which to keep.'}</p><p style={small}>On this device: {library.books.length} books · {library.readers.length} readers</p>{r.remote&&<p style={small}>In the cloud: {r.remote.books.length} books · {r.remote.readers.length} readers</p>}
+    <BtnSecondary onClick={()=>sync.download(library,'local-copy')}>Download local copy</BtnSecondary>{r.remote&&<BtnSecondary onClick={()=>sync.download(r.remote,'cloud-copy')}>Download cloud copy</BtnSecondary>}
+    {r.remote&&<BtnPrimary onClick={()=>{if(!sync.busy&&window.confirm('Replace the library on this device with the cloud copy? Export your local backup first.'))sync.resolve('cloud')}}>Use cloud library on this device</BtnPrimary>}
+    <BtnSecondary onClick={()=>{if(!sync.busy&&window.confirm(r.remote?'Replace the shared cloud library for everyone? Export both copies first.':'Upload this device’s library to the cloud?'))sync.resolve('local')}}>{r.remote?'Replace cloud with this device':'Upload this device’s library'}</BtnSecondary><button style={{...linkStyle,width:'100%'}} onClick={sync.cancel}>Cancel — keep both copies</button></Card>}
+    <p style={small}>Cloud preview: changes sync while connected and the app is open. Offline reading changes remain local; reopen this screen to review conflicts. Signing out does not erase this device's reading history.</p>
+  </div></div>;
+}
 export default function App() {
   const [saveError,setSaveError]=useState(false);
   const [dark,setDark]=useState(()=>{try{return localStorage.getItem(PREVIEW?'pace_demo_theme':'pace_theme')==='dark'}catch{return false}});
@@ -908,6 +929,7 @@ export default function App() {
   const [tab,           setTab]           = useState("shelf"); // "shelf" | "stats"
   const [library,setLibrary]=useState(loadLibrary);
   const {books,readers}=library;
+  const sync=useCloudLibrary({library,enabled:!PREVIEW,saveError:saveError||loadFailed,validate:validateLibraryPayload,applyLibrary:next=>{if(!saveLibrary(next))return false;setLibrary(next);return true;}});
   const setBooks=updater=>setLibrary(prev=>({...prev,books:typeof updater==='function'?updater(prev.books):updater}));
   const [selectedReaderId,setSelectedReaderId]=useState(()=>selectedReader(readers));
   const currentReaderId=selectedReaderId===EVERYONE||readers.some(r=>r.id===selectedReaderId&&(tab==='stats'||!r.archived))?selectedReaderId:ME;
@@ -1008,6 +1030,9 @@ export default function App() {
     <>
       {saveError&&<div role="alert" style={{padding:12,background:C.terraBg,color:C.charcoal,fontSize:13}}>Pace could not save your data. Export a backup before closing. If an older backup could not load, restore it using Stats.</div>}
       {PREVIEW&&<div style={{textAlign:"center",background:C.goldLight,color:C.charcoal,padding:8,fontSize:12}}>Pace Design Lab · Sample data only</div>}
+      {screen==="shelf"&&!PREVIEW&&<div style={{padding:"10px 20px 0",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><span style={{...small,overflowWrap:"anywhere"}}>{sync.status}</span><button style={{...linkStyle,flexShrink:0}} onClick={()=>setScreen("cloud")}>Cloud & storage</button></div>}
+      {screen==="cloud"&&<CloudPanel sync={sync} library={library} onBack={()=>setScreen("shelf")}/>}
+      {screen==="track"&&!curBook&&<div style={body}><Card><p style={small}>This book is no longer in the current library.</p><BtnPrimary onClick={()=>setScreen("shelf")}>Return to shelf</BtnPrimary></Card></div>}
       {screen === "shelf" && tab === "shelf" && (
         <Shelf books={visibleBooks} readers={readers} selectedReaderId={currentReaderId} onSelectReader={chooseReader} onManageReaders={()=>setScreen("readers")} onOpen={id=>{setCurId(id);setScreen("track");}} onAdd={()=>{setPendingBook(null);setScreen("add")}} />
       )}
