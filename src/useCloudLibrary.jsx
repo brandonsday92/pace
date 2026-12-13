@@ -7,12 +7,13 @@ function storeMeta(m){try{localStorage.setItem(META,JSON.stringify(m));return tr
 function download(value,label){const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='pace-'+label+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function validShape(p){return p&&Array.isArray(p.books)&&Array.isArray(p.readers)&&p.readers.length>0}
 export function useCloudLibrary({library,applyLibrary,validate,enabled,saveError}){
+  const [profileBusy,setProfileBusy]=useState(false),[profileMessage,setProfileMessage]=useState('');
   const [session,setSession]=useState(null),[status,setStatus]=useState('Local only'),[busy,setBusy]=useState(false),[review,setReview]=useState(null),[active,setActive]=useState(false),[last,setLast]=useState(null);
   const latest=useRef(library);latest.current=library;
   const sessionRef=useRef(null),activeRef=useRef(false),lock=useRef(false),reviewRef=useRef(null),meta=useRef(loadMeta()),generation=useRef(0),blocked=useRef(false),saveErrorRef=useRef(saveError);saveErrorRef.current=saveError;
   const setReviewState=v=>{reviewRef.current=v;setReview(v)};
   const markActive=v=>{activeRef.current=v;setActive(v)};
-  const acceptMeta=(row,payload)=>{const m={household:row.id,base:canonical(payload),revision:row.revision,at:row.updated_at};if(!storeMeta(m)){blocked.current=true;throw Error('Could not save sync metadata. Export a backup before retrying.')}meta.current=m;setLast(m.at)};
+  const acceptMeta=(row,payload)=>{const m={household:row.id,base:canonical(payload),revision:row.revision,at:row.updated_at,userId:sessionRef.current?.user.id,connected:true};if(canonical(meta.current)!==canonical(m)&&!storeMeta(m)){blocked.current=true;throw Error('Could not save sync metadata. Export a backup before retrying.')}meta.current=m;setLast(m.at)};
   useEffect(()=>{
     if(!enabled||!cloud)return;
     let alive=true;
@@ -20,7 +21,7 @@ export function useCloudLibrary({library,applyLibrary,validate,enabled,saveError
       if(!alive)return;
       const previous=sessionRef.current?.user.id;
       sessionRef.current=s;setSession(s);
-      if(previous!==s?.user.id){generation.current++;markActive(false);setReviewState(null);setStatus(s?'Signed in — connect your library':'Local only');}
+      if(previous!==s?.user.id){generation.current++;const resume=!!s&&meta.current?.connected===true&&meta.current?.userId===s.user.id;markActive(resume);setReviewState(null);setProfileMessage('');setStatus(resume?'Checking cloud library…':s?'Signed in — connect your library':'Local only');if(resume)setLast(meta.current.at);else setLast(null);}
     });
     return()=>{alive=false;generation.current++;subscription.unsubscribe()};
   },[enabled]);
@@ -100,10 +101,18 @@ export function useCloudLibrary({library,applyLibrary,validate,enabled,saveError
     try{const {error}=await cloud.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;setStatus('Signed in — connect your library')}
     catch(e){setStatus('Sign-in failed: '+e.message)}finally{setBusy(false)}
   }
+  function disconnect(){markActive(false);setReviewState(null);if(meta.current){const m={...meta.current,connected:false};if(!storeMeta(m))blocked.current=true;meta.current=m;}}
+  async function linkReader(id){
+    if(!cloud||!sessionRef.current||!activeRef.current||reviewRef.current||lock.current||profileBusy)return false;
+    if(!latest.current.readers.some(r=>r.id===id&&!r.archived)){setProfileMessage('Choose an active reader.');return false;}
+    const userId=sessionRef.current.user.id;setProfileBusy(true);setProfileMessage('');
+    try{const {data,error}=await cloud.auth.updateUser({data:{pace_reader_id:id}});if(error)throw error;if(sessionRef.current?.user.id!==userId)return false;const updated={...sessionRef.current,user:data.user};sessionRef.current=updated;setSession(updated);setProfileMessage('Your reader profile is linked.');return true;}
+    catch(e){setProfileMessage('Could not link profile: '+e.message);return false;}finally{setProfileBusy(false);}
+  }
   async function signOut(){
-    if(lock.current)return;markActive(false);setReviewState(null);generation.current++;
+    if(lock.current||profileBusy)return;disconnect();generation.current++;
     try{const {error}=await cloud.auth.signOut({scope:'local'});if(error)throw error;setStatus('Local only — library retained')}
     catch(e){setStatus('Sign-out failed: '+e.message)}
   }
-  return {available:!!cloud&&enabled,session,status,busy,review,active,last,signIn,signOut,connect:()=>sync('connect'),sync:()=>sync('auto'),resolve,cancel:()=>{markActive(false);setReviewState(null);setStatus('Local only — changes retained')},download};
+  return {available:!!cloud&&enabled,session,status,busy,review,active,last,profileBusy,profileMessage,linkedReaderId:session?.user?.user_metadata?.pace_reader_id||null,linkReader,signIn,signOut,connect:()=>sync('connect'),sync:()=>sync('auto'),resolve,cancel:()=>{disconnect();setStatus('Local only — changes retained')},download};
 }
