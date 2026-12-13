@@ -652,14 +652,14 @@ function ReaderPicker({readers,selected,onSelect,onManage,stats=false}) {
   return <div style={{marginBottom:18}}><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:7}}><span style={{...section,margin:0}}>Readers</span><button style={linkStyle} onClick={onManage}>Manage readers</button></div><div style={{display:'flex',flexWrap:'wrap',gap:7}}>{available.length>1||selected===EVERYONE?chip(EVERYONE,'Everyone'):null}{available.map(r=>chip(r.id,r.name+(r.archived?' (archived)':''),r))}</div></div>;
 }
 function ReaderSelect({readers,value,onChange,includeArchived=false,label="Who's reading?"}) {
-  return <Field label={label}><select value={value} onChange={e=>onChange(e.target.value)} style={{width:'100%',minWidth:0,padding:'12px 14px',fontSize:16,fontFamily:T.body,color:C.charcoal,background:C.surface,border:`1px solid ${C.border}`,borderRadius:14,marginBottom:12}}>{readers.filter(r=>!r.archived||(includeArchived&&r.id===value)).map(r=><option key={r.id} value={r.id}>{r.name}{r.archived?' (archived)':''}</option>)}</select></Field>;
+  return <Field label={label}><select value={value} onChange={e=>onChange(e.target.value)} style={{width:'100%',minWidth:0,padding:'12px 14px',fontSize:16,fontFamily:T.body,color:C.charcoal,background:C.surface,border:`1px solid ${C.border}`,borderRadius:14,marginBottom:12}}>{!value&&<option value="">Choose a reader…</option>}{readers.filter(r=>!r.archived||(includeArchived&&r.id===value)).map(r=><option key={r.id} value={r.id}>{r.name}{r.archived?' (archived)':''}</option>)}</select></Field>;
 }
 function ReadersScreen({readers,books,onSave,onArchive,onBack}) {
   const [edit,setEdit]=useState(null),[name,setName]=useState(''),[color,setColor]=useState(READER_COLORS[1]),[msg,setMsg]=useState(null),[confirm,setConfirm]=useState(null);
   const begin=r=>{setEdit(r?.id||'new');setName(r?.name||'');setColor(r?.color||READER_COLORS[readers.length%READER_COLORS.length]);};
   const save=()=>{const clean=name.trim();if(!clean||clean.length>40||clean.toLowerCase()==='everyone'||readers.some(r=>r.id!==edit&&r.name.toLowerCase()===clean.toLowerCase())){setMsg('Choose a unique reader name of 1–40 characters. Everyone is reserved for the combined view.');return;}onSave(edit==='new'?null:edit,clean,color);setEdit(null);};
   const entry=r=><Card key={r.id} style={{padding:14}}><div style={{display:'flex',gap:10,alignItems:'center'}}><ReaderAvatar reader={r} size={40}/><div style={{flex:1,minWidth:0}}><div style={{...heading,fontSize:22,overflowWrap:'anywhere'}}>{r.name}</div><div style={small}>{r.id===ME?'Primary reader':'Managed reader'} · {books.filter(b=>readerId(b)===r.id).length} books</div></div><button style={linkStyle} onClick={()=>begin(r)}>Edit</button></div>{r.id!==ME&&<button style={{...linkStyle,display:'block',marginTop:8,color:r.archived?C.teal:C.secondary}} onClick={()=>r.archived?onArchive(r.id,false):setConfirm(r)}>{r.archived?'Restore reader':'Archive reader'}</button>}</Card>;
-  return <div style={shell}><TopBar title="Your readers" onBack={onBack}/><div style={body}><p style={small}>Keep separate reading journeys on this device. No extra accounts or phones needed.</p>{edit!==null?<Card style={{marginTop:18}}><div style={heading}>{edit==='new'?'Add a reader':'Edit reader'}</div><Field label="Reader name"><PaceInput value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="e.g. Sam"/></Field><Label>Profile color</Label><div style={{display:'flex',flexWrap:'wrap',gap:12,margin:'10px 0 18px'}}>{READER_COLORS.map((c,i)=><button key={c} aria-label={['Teal','Gold','Sage','Terracotta','Lavender','Blue'][i]} aria-pressed={c===color} onClick={()=>setColor(c)} style={{width:42,height:42,borderRadius:'50%',background:c,color:'white',border:c===color?`3px solid ${C.charcoal}`:'3px solid transparent',fontSize:18,cursor:'pointer'}}>{c===color?'✓':''}</button>)}</div><BtnPrimary onClick={save}>Save reader</BtnPrimary><BtnSecondary onClick={()=>setEdit(null)}>Cancel</BtnSecondary></Card>:<BtnSecondary style={{margin:'16px 0'}} onClick={()=>begin(null)}>+ Add a reader</BtnSecondary>}<div style={section}>Active readers</div>{readers.filter(r=>!r.archived).map(entry)}{readers.some(r=>r.archived)&&<><div style={section}>Archived readers</div><p style={small}>Their books and stats are preserved. Restore a reader to resume their shelf.</p>{readers.filter(r=>r.archived).map(entry)}</>}</div><AppModal message={msg||(confirm?`Archive ${confirm.name}? Their books and history will stay in Pace, but their shelf and daily targets will be hidden until restored.`:null)} confirmLabel={confirm?'Archive reader':'OK'} cancelLabel={confirm?'Cancel':null} onCancel={()=>setConfirm(null)} onConfirm={()=>{if(confirm){onArchive(confirm.id,true);if(edit===confirm.id)setEdit(null);setConfirm(null)}else setMsg(null)}}/></div>;
+  return <div style={shell}><TopBar title="Your readers" onBack={onBack}/><div style={body}><p style={small}>Keep separate reading journeys for each reader. Parent accounts can link to a profile in Cloud & storage.</p>{edit!==null?<Card style={{marginTop:18}}><div style={heading}>{edit==='new'?'Add a reader':'Edit reader'}</div><Field label="Reader name"><PaceInput value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="e.g. Sam"/></Field><Label>Profile color</Label><div style={{display:'flex',flexWrap:'wrap',gap:12,margin:'10px 0 18px'}}>{READER_COLORS.map((c,i)=><button key={c} aria-label={['Teal','Gold','Sage','Terracotta','Lavender','Blue'][i]} aria-pressed={c===color} onClick={()=>setColor(c)} style={{width:42,height:42,borderRadius:'50%',background:c,color:'white',border:c===color?`3px solid ${C.charcoal}`:'3px solid transparent',fontSize:18,cursor:'pointer'}}>{c===color?'✓':''}</button>)}</div><BtnPrimary onClick={save}>Save reader</BtnPrimary><BtnSecondary onClick={()=>setEdit(null)}>Cancel</BtnSecondary></Card>:<BtnSecondary style={{margin:'16px 0'}} onClick={()=>begin(null)}>+ Add a reader</BtnSecondary>}<div style={section}>Active readers</div>{readers.filter(r=>!r.archived).map(entry)}{readers.some(r=>r.archived)&&<><div style={section}>Archived readers</div><p style={small}>Their books and stats are preserved. Restore a reader to resume their shelf.</p>{readers.filter(r=>r.archived).map(entry)}</>}</div><AppModal message={msg||(confirm?`Archive ${confirm.name}? Their books and history will stay in Pace, but their shelf and daily targets will be hidden until restored.`:null)} confirmLabel={confirm?'Archive reader':'OK'} cancelLabel={confirm?'Cancel':null} onCancel={()=>setConfirm(null)} onConfirm={()=>{if(confirm){onArchive(confirm.id,true);if(edit===confirm.id)setEdit(null);setConfirm(null)}else setMsg(null)}}/></div>;
 }
 function FamilyReading({readers,books,onSelect}) {
   const active=readers.filter(r=>!r.archived);
@@ -685,7 +685,7 @@ function Shelf({books,onOpen,onAdd,readers,selectedReaderId,onSelectReader,onMan
   return <div style={shell}><div style={{padding:'24px 20px 0',display:'flex',justifyContent:'space-between',alignItems:'center'}}><div style={{display:'flex',alignItems:'center',gap:9}}><IconLogo size={28}/><span style={{...heading,fontSize:30}}>Pace</span></div><button onClick={onAdd} style={{background:"#2C5F5D",color:'white',border:0,borderRadius:22,padding:'11px 16px',fontWeight:600,cursor:'pointer'}}>+ Add book</button></div><div style={body}><div style={{...small,marginBottom:12}}>{getToday().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><ReaderPicker readers={readers} selected={selectedReaderId} onSelect={onSelectReader} onManage={onManageReaders}/>{selectedReaderId===EVERYONE&&readers.filter(r=>!r.archived).length>1&&<FamilyReading readers={readers} books={books} onSelect={onSelectReader}/>}{books.length===0?<Card style={{textAlign:'center',padding:'36px 20px'}}><IconLogo size={44}/><div style={{...heading,margin:'16px 0 8px'}}>Your next story is waiting.</div><p style={small}>Add a book and Pace will figure out how many pages to read each day.</p><BtnPrimary onClick={onAdd} style={{marginTop:20}}>Start your first book</BtnPrimary></Card>:<><Card style={{background:"#2C5F5D",color:'white',border:0,padding:'24px 22px'}}><div style={{fontSize:11,textTransform:'uppercase',letterSpacing:'.08em',opacity:.8}}>{selectedReaderId===EVERYONE?"Everyone’s reading":selectedReaderId===ME?"Today's reading":`${findReader(readers,selectedReaderId).name}’s reading`}</div><div style={{fontSize:56,fontWeight:600,lineHeight:1.1,marginTop:8}}>{total}</div><div style={{fontFamily:T.heading,fontSize:21,fontStyle:'italic'}}>pages {total?'to go':'left today'}</div><div style={{fontSize:13,marginTop:12,opacity:.9}}>{total?`Across ${today.length} book${today.length===1?'':'s'}`:closed.length?'Reading wrapped up.':scheduled.length?'Today’s reading done.':'A little room to breathe.'}</div></Card>{group('Today’s reading',today)}{group('Today’s reading done',met)}{group('Today’s reading — closed',closed)}{group('Past due',overdue)}{group('Upcoming reading',upcoming)}{group('Paused',books.filter(b=>b.paused&&!b.archived&&!isFinished(b)))}{collapsed('Finished books',books.filter(b=>isFinished(b)&&!b.archived),finishedOpen,setFinishedOpen)}{collapsed('Archived books',books.filter(b=>b.archived),archivedOpen,setArchivedOpen)}</>}</div></div>
 }
 function AddBook({onSave,onBack,draft,readers,defaultReaderId}) {
-  const [assigned,setAssigned]=useState(draft?.readerId||defaultReaderId||ME);
+  const [assigned,setAssigned]=useState(draft?.readerId??defaultReaderId??ME);
   const [title,setTitle]=useState(draft?.title||''),[author,setAuthor]=useState(draft?.author||''),[coverUrl,setCover]=useState(draft?.coverUrl||null),[pages,setPages]=useState(String(draft?.totalPages||'')),[start,setStart]=useState(String(draft?.startingPage||''));
   const [due,setDue]=useState(draft?.dueDate||''),[preset,setPreset]=useState(draft?.preset||'daily'),[selected,setSelected]=useState(draft?.readingDays||[]);
   const [query,setQuery]=useState(''),[results,setResults]=useState([]),[searchState,setSearchState]=useState('idle'),[manual,setManual]=useState(!!draft),[msg,setMsg]=useState(null),[retry,setRetry]=useState(0);
@@ -706,7 +706,7 @@ function AddBook({onSave,onBack,draft,readers,defaultReaderId}) {
   const openManual=()=>{setTitle(query.trim()||title);setAuthor('');setPages('');setCover(null);setManual(true);};
   const days=due&&due>=tkey()?buildReadingDays(preset,new Set(selected.map(d=>parseDate(d).getTime())),getToday(),parseDate(due)):[];
   const p=Number(pages),s=Number(start||0),valid=Number.isInteger(p)&&Number.isInteger(s)&&p>s&&s>=0;
-  const save=()=>{if(!title.trim()||!valid||!days.length){setMsg('Enter a title, valid page counts and at least one reading day.');return;}onSave({readerId:assigned,title:title.trim(),author:author.trim(),coverUrl,totalPages:p,startingPage:s,dueDate:due,preset,readingDays:days,basePPD:Math.ceil((p-s)/days.length)});};
+  const save=()=>{if(!readers.some(r=>r.id===assigned&&!r.archived)){setMsg('Choose who is reading this book first.');return;}if(!title.trim()||!valid||!days.length){setMsg('Enter a title, valid page counts and at least one reading day.');return;}onSave({readerId:assigned,title:title.trim(),author:author.trim(),coverUrl,totalPages:p,startingPage:s,dueDate:due,preset,readingDays:days,basePPD:Math.ceil((p-s)/days.length)});};
   const messages={loading:'Searching for your book…',empty:'No matching books found. Try another title.',offline:'Book search is temporarily unavailable. Try again or add it manually.', 'sample-offline':'Live search is unavailable in this preview. These are sample results only.', 'sample-no-match':'No live matches. These are sample results for testing.'};
   return <div style={shell}><TopBar title="New book" onBack={onBack}/><div style={body}>
     <p style={{fontFamily:T.heading,fontSize:19,fontStyle:'italic',color:C.secondary,marginBottom:22}}>Tell us about your book and we'll handle the math.</p><ReaderSelect readers={readers} value={assigned} onChange={setAssigned}/>
@@ -904,8 +904,10 @@ function BottomNav({ tab, onTab }) {
 }
 
 // ─── ROOT ─────────────────────────────────────────────────────────────────────
-function CloudPanel({sync,library,onBack}) {
-  const [email,setEmail]=useState(''),[password,setPassword]=useState('');
+function CloudPanel({sync,library,onBack,onManageReaders,onMyShelf}) {
+  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[profileChoice,setProfileChoice]=useState('');
+  const linked=library.readers.find(r=>r.id===sync.linkedReaderId&&!r.archived);
+  useEffect(()=>setProfileChoice(linked?.id||''),[sync.session?.user.id,linked?.id]);
   const size=new Blob([JSON.stringify(library)]).size;
   const sessions=library.books.reduce((n,b)=>n+b.log.length,0);
   const r=sync.review;
@@ -914,6 +916,7 @@ function CloudPanel({sync,library,onBack}) {
     <Card><div style={heading}>Family cloud sync</div><p role="status" style={{...small,color:C.teal,overflowWrap:'anywhere'}}>{sync.status}</p>{sync.last&&<p style={small}>Last successful sync: {new Date(sync.last).toLocaleString()}</p>}
     {!sync.available?<p style={small}>Cloud is not configured in this build. Local reading is still available.</p>:!sync.session?<><p style={small}>Optional. Sign in with your approved parent account to connect the shared library. Your existing reading data stays on this device until you choose what to sync.</p><Field label="Email"><PaceInput type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Password"><PaceInput type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field><BtnPrimary onClick={()=>{if(!sync.busy&&email&&password){sync.signIn(email,password);setPassword('')}}}>{sync.busy?'Signing in…':'Sign in'}</BtnPrimary></>:<><p style={{...small,overflowWrap:'anywhere'}}>Signed in as {sync.session.user.email}</p>{!r&&<BtnPrimary onClick={()=>{if(!sync.busy)(sync.active?sync.sync():sync.connect())}}>{sync.busy?'Checking…':sync.active?'Sync now':'Connect family library'}</BtnPrimary>}<BtnSecondary onClick={()=>{if(!sync.busy)sync.signOut()}}>Sign out (keep local data)</BtnSecondary></>}
     </Card>
+    {sync.session&&sync.active&&!r&&<Card><div style={heading}>My reader profile</div><p style={small}>{linked?`Your account opens ${linked.name}’s bookshelf by default.`:"Choose the reader that represents you. Your login will remember it across devices."}</p><Field label="My reader"><select value={profileChoice} onChange={e=>setProfileChoice(e.target.value)} style={{width:"100%",padding:12,fontSize:16,fontFamily:T.body,color:C.charcoal,background:C.surface,border:`1px solid ${C.border}`,borderRadius:14,marginBottom:12}}><option value="">Choose a reader…</option>{library.readers.filter(r=>!r.archived).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></Field><BtnPrimary onClick={()=>{if(profileChoice&&!sync.busy&&!sync.profileBusy)sync.linkReader(profileChoice)}}>{sync.profileBusy?"Linking…":linked?.id===profileChoice&&linked?"Confirm my reader":"Link my reader"}</BtnPrimary>{sync.profileMessage&&<p role="status" style={small}>{sync.profileMessage}</p>}{linked&&<BtnSecondary onClick={onMyShelf}>Go to my bookshelf</BtnSecondary>}<BtnSecondary onClick={onManageReaders}>Add or rename readers</BtnSecondary><p style={{...small,marginTop:12}}>Choose your own profile, not the other parent’s. You can still switch to Everyone or any of your children’s shelves. This preference does not change family access permissions.</p></Card>}
     {r&&<Card style={{border:`1px solid ${C.gold}`}}><div style={heading}>{r.remote===null?'Start your family library':'Review both libraries'}</div><p style={small}>{r.remote===null?'No cloud library exists yet. Upload only a test library during preview.':'Pace will not merge or replace different libraries automatically. Export both copies before choosing which to keep.'}</p><p style={small}>On this device: {library.books.length} books · {library.readers.length} readers</p>{r.remote&&<p style={small}>In the cloud: {r.remote.books.length} books · {r.remote.readers.length} readers</p>}
     <BtnSecondary onClick={()=>sync.download(library,'local-copy')}>Download local copy</BtnSecondary>{r.remote&&<BtnSecondary onClick={()=>sync.download(r.remote,'cloud-copy')}>Download cloud copy</BtnSecondary>}
     {r.remote&&<BtnPrimary onClick={()=>{if(!sync.busy&&window.confirm('Replace the library on this device with the cloud copy? Export your local backup first.'))sync.resolve('cloud')}}>Use cloud library on this device</BtnPrimary>}
@@ -932,10 +935,14 @@ export default function App() {
   const sync=useCloudLibrary({library,enabled:!PREVIEW,saveError:saveError||loadFailed,validate:validateLibraryPayload,applyLibrary:next=>{if(!saveLibrary(next))return false;setLibrary(next);return true;}});
   const setBooks=updater=>setLibrary(prev=>({...prev,books:typeof updater==='function'?updater(prev.books):updater}));
   const [selectedReaderId,setSelectedReaderId]=useState(()=>selectedReader(readers));
-  const currentReaderId=selectedReaderId===EVERYONE||readers.some(r=>r.id===selectedReaderId&&(tab==='stats'||!r.archived))?selectedReaderId:ME;
+  const linkedReader=sync.session?readers.find(r=>r.id===sync.linkedReaderId&&!r.archived):null;
+  const defaultReader=linkedReader?.id||(sync.session?EVERYONE:ME);
+  useEffect(()=>{setSelectedReaderId(sync.session?defaultReader:selectedReader(readers));},[sync.session?.user.id,linkedReader?.id,sync.active]);
+  const currentReaderId=selectedReaderId===EVERYONE||readers.some(r=>r.id===selectedReaderId&&(tab==='stats'||!r.archived))?selectedReaderId:defaultReader;
   const visibleBooks=booksForReader(books,readers,currentReaderId,tab==='stats');
   const chooseReader=id=>setSelectedReaderId(id);
   useEffect(()=>{try{localStorage.setItem(SELECTED_READER_STORE,currentReaderId)}catch{}},[currentReaderId]);
+  const [readerBack,setReaderBack]=useState("shelf");
   const [curId,         setCurId]         = useState(null);
   const [pendingBook,   setPendingBook]   = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false); // replaces window.confirm()
@@ -999,7 +1006,7 @@ export default function App() {
     setConfirmDelete(false);
   };
 
-  const handleImportBooks = (imported) => {loadFailed=false;setLibrary(imported);chooseReader(ME);};
+  const handleImportBooks = (imported) => {loadFailed=false;setLibrary(imported);chooseReader(imported.readers.some(r=>r.id===defaultReader&&!r.archived)?defaultReader:sync.session?EVERYONE:ME);};
   const handleSaveReader=(id,name,color)=>{
     const newId=id||'r'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
     setLibrary(prev=>({...prev,readers:id?prev.readers.map(r=>r.id===id?{...r,name,color}:r):[...prev.readers,{id:newId,name,color,archived:false}]}));
@@ -1008,7 +1015,7 @@ export default function App() {
   const handleArchiveReader=(id,archived)=>{
     if(id===ME)return;
     setLibrary(prev=>({...prev,readers:prev.readers.map(r=>r.id===id?{...r,archived}:r)}));
-    if(archived&&selectedReaderId===id)chooseReader(ME);
+    if(archived&&selectedReaderId===id)chooseReader(defaultReader===id?EVERYONE:defaultReader);
   };
   const handleTransfer=id=>{
     if(!readers.some(r=>r.id===id&&!r.archived))return;
@@ -1016,7 +1023,7 @@ export default function App() {
     if(currentReaderId!==EVERYONE)chooseReader(id);
   };
 
-  const handleTab = (t) => { if(t==='shelf'&&readers.some(r=>r.id===selectedReaderId&&r.archived))chooseReader(ME);setTab(t); setScreen("shelf"); };
+  const handleTab = (t) => { if(t==='shelf'&&readers.some(r=>r.id===selectedReaderId&&r.archived))chooseReader(defaultReader);setTab(t); setScreen("shelf"); };
 
   // Each screen starts at the top, without resetting scroll during logging.
   useEffect(() => {
@@ -1031,17 +1038,17 @@ export default function App() {
       {saveError&&<div role="alert" style={{padding:12,background:C.terraBg,color:C.charcoal,fontSize:13}}>Pace could not save your data. Export a backup before closing. If an older backup could not load, restore it using Stats.</div>}
       {PREVIEW&&<div style={{textAlign:"center",background:C.goldLight,color:C.charcoal,padding:8,fontSize:12}}>Pace Design Lab · Sample data only</div>}
       {screen==="shelf"&&!PREVIEW&&<div style={{padding:"10px 20px 0",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><span style={{...small,overflowWrap:"anywhere"}}>{sync.status}</span><button style={{...linkStyle,flexShrink:0}} onClick={()=>setScreen("cloud")}>Cloud & storage</button></div>}
-      {screen==="cloud"&&<CloudPanel sync={sync} library={library} onBack={()=>setScreen("shelf")}/>}
+      {screen==="cloud"&&<CloudPanel sync={sync} library={library} onBack={()=>setScreen("shelf")} onManageReaders={()=>{setReaderBack("cloud");setScreen("readers")}} onMyShelf={()=>{chooseReader(defaultReader);setTab("shelf");setScreen("shelf")}}/>}
       {screen==="track"&&!curBook&&<div style={body}><Card><p style={small}>This book is no longer in the current library.</p><BtnPrimary onClick={()=>setScreen("shelf")}>Return to shelf</BtnPrimary></Card></div>}
       {screen === "shelf" && tab === "shelf" && (
-        <Shelf books={visibleBooks} readers={readers} selectedReaderId={currentReaderId} onSelectReader={chooseReader} onManageReaders={()=>setScreen("readers")} onOpen={id=>{setCurId(id);setScreen("track");}} onAdd={()=>{setPendingBook(null);setScreen("add")}} />
+        <Shelf books={visibleBooks} readers={readers} selectedReaderId={currentReaderId} onSelectReader={chooseReader} onManageReaders={()=>{setReaderBack("shelf");setScreen("readers")}} onOpen={id=>{setCurId(id);setScreen("track");}} onAdd={()=>{setPendingBook(null);setScreen("add")}} />
       )}
       {screen === "shelf" && tab === "stats" && (
-        <Stats books={visibleBooks} allBooks={books} readers={readers} selectedReaderId={currentReaderId} onSelectReader={chooseReader} onManageReaders={()=>setScreen("readers")} onImport={handleImportBooks} dark={dark} onTheme={setDark} />
+        <Stats books={visibleBooks} allBooks={books} readers={readers} selectedReaderId={currentReaderId} onSelectReader={chooseReader} onManageReaders={()=>{setReaderBack("shelf");setScreen("readers")}} onImport={handleImportBooks} dark={dark} onTheme={setDark} />
       )}
-      {screen === "readers" && <ReadersScreen readers={readers} books={books} onSave={handleSaveReader} onArchive={handleArchiveReader} onBack={()=>setScreen("shelf")}/>}
+      {screen === "readers" && <ReadersScreen readers={readers} books={books} onSave={handleSaveReader} onArchive={handleArchiveReader} onBack={()=>setScreen(readerBack)}/>}
       {screen === "add" && (
-        <AddBook draft={pendingBook} readers={readers} defaultReaderId={currentReaderId===EVERYONE?ME:currentReaderId} onSave={handleSaveBook} onBack={()=>{setPendingBook(null);setScreen("shelf")}} />
+        <AddBook draft={pendingBook} readers={readers} defaultReaderId={currentReaderId===EVERYONE?(linkedReader?.id||(sync.session?"":ME)):currentReaderId} onSave={handleSaveBook} onBack={()=>{setPendingBook(null);setScreen("shelf")}} />
       )}
       {screen === "plan" && pendingBook && (
         <PlanScreen book={pendingBook} reader={findReader(readers,readerId(pendingBook))} onStart={handleStartTracker} onBack={()=>setScreen("add")} />
