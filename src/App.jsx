@@ -6,19 +6,22 @@ import "./pace-v3.css";
 
 // ─── BRAND TOKENS ─────────────────────────────────────────────────────────────
 const C = {
-  teal: "var(--pace-teal, #2C5F5D)",
-  tealLight: "var(--pace-tealLight, #3A7A77)",
-  gold: "var(--pace-gold, #C8A24D)",
-  goldLight: "var(--pace-goldLight, #F0E6C8)",
-  paper: "var(--pace-paper, #FAF8F2)",
-  surface: "var(--pace-surface, #FFFFFF)",
-  charcoal: "var(--pace-charcoal, #2B2B2B)",
-  secondary: "var(--pace-secondary, #6B6B6B)",
-  sage: "var(--pace-sage, #6F9D74)",
-  sageBg: "var(--pace-sageBg, #EEF5EE)",
+  teal: "var(--pace-teal, #244F47)",
+  tealLight: "var(--pace-tealLight, #477A5E)",
+  gold: "var(--pace-gold, #D5BE83)",
+  goldLight: "var(--pace-goldLight, #F3EAD4)",
+  action: "var(--pace-action, #244F47)",
+  actionText: "var(--pace-action-text, #FFFEFA)",
+  controlBorder: "var(--pace-control-border, #748579)",
+  paper: "var(--pace-paper, #F7F6F0)",
+  surface: "var(--pace-surface, #FFFEFA)",
+  charcoal: "var(--pace-charcoal, #202B25)",
+  secondary: "var(--pace-secondary, #606F66)",
+  sage: "var(--pace-sage, #477A5E)",
+  sageBg: "var(--pace-sageBg, #E7F0E7)",
   terra: "var(--pace-terra, #C7774A)",
   terraBg: "var(--pace-terraBg, #FAF0EA)",
-  border: "var(--pace-border, #E6E2D9)",
+  border: "var(--pace-border, #E1E5DC)",
   shadow:     "0 2px 12px rgba(44,95,93,0.08)",
   shadowMd:   "0 4px 20px rgba(44,95,93,0.12)",
 };
@@ -30,9 +33,9 @@ const T = {
 
 // ─── CSS ANIMATIONS ──────────────────────────────────────────────────────────
 const ANIM_CSS = `
-html,body,#root {background:var(--pace-paper,#FAF8F2)!important;color:var(--pace-charcoal,#2B2B2B)!important;}
+html,body,#root {background:var(--pace-paper,#F7F6F0)!important;color:var(--pace-charcoal,#202B25)!important;}
 html[data-pace-dark="true"] button {color-scheme:dark;}
-button:focus-visible,input:focus-visible {outline:2px solid var(--pace-gold,#C8A24D)!important;outline-offset:3px;}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {outline:2px solid var(--pace-focus,#244F47)!important;outline-offset:3px;}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}}
 @keyframes floatUp {
   0%   { opacity: 1; transform: translateY(0); }
@@ -287,13 +290,10 @@ function importBooksFromFile(file, callback) {
 // ─── SVG ICON COMPONENTS ─────────────────────────────────────────────────────
 
 function IconLogo({ size = 32 }) {
-  const s = size, h = Math.round(size * 1.2);
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width={s} height={h}>
-      <path d="M20 10 H80 V110 L50 90 L20 110 Z" fill="none" stroke="#2C5F5D" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round"/>
-      <path d="M23 70 L50 60 L77 70 V106 L50 88 L23 106 Z" fill="#2C5F5D"/>
-    </svg>
-  );
+  return <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 76" width={size} height={Math.round(size*.76)} style={{flexShrink:0}}>
+    <path d="M8 12 C19 6 32 4 45 11 C53 15 49 21 42 25 C32 30 33 35 45 41 C55 46 53 51 44 56 C39 59 35 62 32 66 C24 62 16 61 8 64 Z" fill="var(--pace-mark-primary,#244F47)"/>
+    <path d="M58 12 C70 5 83 6 92 12 V64 C75 59 62 60 43 70 C46 64 54 60 60 55 C70 46 64 43 52 37 C43 32 44 29 52 24 C60 19 62 16 58 12 Z" fill={size>=40?'var(--pace-mark-secondary,#B1C8B4)':'var(--pace-mark-primary,#244F47)'}/>
+  </svg>;
 }
 
 // Unique ID counter so multiple BookmarkProgress instances never share a clipPath id
@@ -425,7 +425,7 @@ function PaceInput({ style={}, ...props }) {
   return (
     <input {...props} style={{
       width:"100%", minWidth:0, maxWidth:"100%", padding:"10px 12px", fontSize:16, fontFamily:T.body,
-      border:`1px solid ${C.border}`, borderRadius:10, background:C.surface,
+      border:`1px solid ${C.controlBorder}`, borderRadius:10, background:C.surface,
       color:C.charcoal, marginBottom:10, outline:"none",
       boxShadow:"none", WebkitAppearance:"none", ...style
     }} />
@@ -436,7 +436,7 @@ function BtnPrimary({ onClick, children, style={} }) {
   return (
     <button onClick={onClick} style={{
       minHeight:44, padding:"9px 14px", fontSize:13, fontWeight:600, fontFamily:T.body,
-      background:"#2C5F5D", color:"#fff", border:"none", borderRadius:10, cursor:"pointer",
+      background:C.action, color:C.actionText, border:"none", borderRadius:10, cursor:"pointer",
       boxShadow:"none", marginTop:6, letterSpacing:".01em", ...style
     }}>{children}</button>
   );
@@ -493,7 +493,7 @@ function AppModal({ message, confirmLabel="OK", cancelLabel=null, onConfirm, onC
           )}
           <button onClick={onConfirm} style={{
             flex:1, padding:"12px", fontSize:14, fontWeight:600, fontFamily:T.body,
-            background:"#2C5F5D", color:"#fff", border:"none", borderRadius:14, cursor:"pointer",
+            background:C.action, color:C.actionText, border:"none", borderRadius:14, cursor:"pointer",
           }}>{confirmLabel}</button>
         </div>
       </div>
@@ -529,7 +529,7 @@ function MiniCalendar({ calState, onShift, selectedTime, onSelect, readingSet, d
             <button key={d} disabled={!!disabled} aria-pressed={!!isSel} aria-label={fmtFull(dt)} onClick={() => onSelect(t, dt)} style={{
               aspectRatio:"1", minHeight:36, display:"flex", alignItems:"center", justifyContent:"center",
               fontSize:13, borderRadius: isSel && mode==="due" ? "50%" : 8,
-              background: isSel ? "#2C5F5D" : "transparent",
+              background: isSel ? C.action : "transparent",
               border: isToday && !isSel ? `1.5px solid ${C.teal}` : "1.5px solid transparent",
               color: disabled ? C.border : isSel ? "#fff" : C.charcoal,
               cursor: disabled ? "default" : "pointer",
@@ -634,16 +634,17 @@ const shell={minHeight:'var(--pace-screen-height, 100vh)',background:C.paper,pad
 const body={padding:'14px 18px 0'};
 const linkStyle={background:'transparent',border:0,color:C.teal,fontFamily:T.body,fontSize:13,padding:'10px 0',cursor:'pointer'};
 function Field({label,children}) {return <label style={{display:'block',...small,marginBottom:10}}><span style={{display:'block',...section,margin:'0 0 6px'}}>{label}</span>{children}</label>}
-function Chips({options,value,onChange}) {return <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:16}}>{options.map(([k,l])=><button key={k} aria-pressed={k===value} onClick={()=>onChange(k)} style={{border:`1px solid ${k===value?C.teal:C.border}`,background:k===value?"#2C5F5D":C.surface,color:k===value?'white':C.charcoal,borderRadius:9,minHeight:44,padding:'8px 12px',cursor:'pointer',fontFamily:T.body,fontSize:13}}>{l}</button>)}</div>}
+function Chips({options,value,onChange}) {return <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:16}}>{options.map(([k,l])=><button key={k} aria-pressed={k===value} onClick={()=>onChange(k)} style={{border:`1px solid ${k===value?C.teal:C.border}`,background:k===value?C.action:C.surface,color:k===value?C.actionText:C.charcoal,borderRadius:9,minHeight:44,padding:'8px 12px',cursor:'pointer',fontFamily:T.body,fontSize:13}}>{l}</button>)}</div>}
 const PRESETS=[['daily','Every day'],['weekdays','Weekdays'],['weekends','Weekends'],['custom','Custom days']];
 function ScheduleFields({due,setDue,preset,setPreset,selected,setSelected}) {
   const [cal,setCal]=useState(()=>({y:getToday().getFullYear(),m:getToday().getMonth()}));
   return <><Field label="Finish by"><PaceInput type="date" min={tkey()} value={due} onChange={e=>{setDue(e.target.value);setSelected(s=>s.filter(d=>d<=e.target.value))}}/></Field><div style={section}>Which days will you read?</div><Chips options={PRESETS} value={preset} onChange={setPreset}/>{preset==='custom'&&<><MiniCalendar calState={cal} onShift={n=>setCal(c=>{const d=new Date(c.y,c.m+n,1);return {y:d.getFullYear(),m:d.getMonth()}})} readingSet={new Set(selected.map(d=>parseDate(d).getTime()))} dueTime={due?parseDate(due).getTime():null} mode="custom" onSelect={(_,dt)=>setSelected(s=>s.includes(dkey(dt))?s.filter(x=>x!==dkey(dt)):[...s,dkey(dt)].sort())}/><p style={small}>{selected.length} days selected</p></>}</>;
 }
 function Status({book}) {const s=getScheduleStatus(book);return <span style={{fontSize:12,color:s.color,display:'inline-flex',alignItems:'center',gap:5}}>{s.icon==='behind'?<IconStatusBehind size={16}/>:s.icon==='ahead'?<IconStatusAhead size={16}/>:<IconStatusOnTrack size={16}/>} {s.label}</span>}
+function avatarInk(hex){const values=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);const lum=.2126*values[0]+.7152*values[1]+.0722*values[2];return 1.05/(lum+.05)>=4.5?'#FFFFFF':'#17251D';}
 function ReaderAvatar({reader,size=24}) {
   const initials=reader.name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();
-  return <span aria-hidden="true" style={{display:'inline-grid',placeItems:'center',width:size,height:size,flexShrink:0,borderRadius:'50%',background:reader.color,color:'white',fontSize:size<=24?11:15,fontWeight:600}}>{initials}</span>;
+  return <span aria-hidden="true" style={{display:'inline-grid',placeItems:'center',width:size,height:size,flexShrink:0,borderRadius:'50%',background:reader.color,color:avatarInk(reader.color),fontSize:size<=24?11:15,fontWeight:600}}>{initials}</span>;
 }
 function ReaderTag({reader}) {
   return <span style={{display:'inline-flex',alignItems:'center',gap:6,...small,marginBottom:6,overflowWrap:'anywhere'}}><ReaderAvatar reader={reader} size={20}/>{reader.name}{reader.archived?' (archived)':''}</span>;
@@ -907,7 +908,7 @@ function Cover({book,large=false}) {const [loaded,setLoaded]=useState(false),[fa
 function Meter({value,max=100,kind=''}){const pct=max>0?Math.max(0,Math.min(100,100*value/max)):0;return <div className={'v-meter '+kind} role="progressbar" aria-label="Reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{width:pct+'%'}}/></div>}
 function VHeader({title,readers,selected,onSelect,onSettings,sync,stats=false}) {
  const selectedProfile=readers.find(r=>r.id===selected);
- return <header className="v-header"><div className="v-brand" aria-label="Pace"><IconLogo size={25}/><span>pace.</span></div><div className="v-header-actions">{!PREVIEW&&<button className={'v-sync '+(sync?.review?'v-warning':'')} aria-label={'Cloud: '+sync?.status} title={sync?.status} onClick={onSettings}><G name="cloud" size={20}/>{sync?.status==='Synced'&&<span/>}{sync?.review&&<b>!</b>}</button>}<label className="v-reader"><span className="v-avatar-wrap">{selectedProfile?<ReaderAvatar reader={selectedProfile} size={25}/>:<G name="users" size={18}/>}</span><select aria-label="Choose reader" value={selected} onChange={e=>onSelect(e.target.value)}>{readers.filter(r=>stats||!r.archived).map(r=><option key={r.id} value={r.id}>{r.name}{r.archived?' (archived)':''}</option>)}<option value={EVERYONE}>Everyone</option></select><G name="down" size={14}/></label></div></header>
+ return <header className="v-header"><div className="v-brand" aria-label="Pace"><IconLogo size={32}/><span>pace.</span></div><div className="v-header-actions">{!PREVIEW&&<button className={'v-sync '+(sync?.review?'v-warning':'')} aria-label={'Cloud: '+sync?.status} title={sync?.status} onClick={onSettings}><G name="cloud" size={20}/>{sync?.status==='Synced'&&<span/>}{sync?.review&&<b>!</b>}</button>}<label className="v-reader"><span className="v-avatar-wrap">{selectedProfile?<ReaderAvatar reader={selectedProfile} size={25}/>:<G name="users" size={18}/>}</span><select aria-label="Choose reader" value={selected} onChange={e=>onSelect(e.target.value)}>{readers.filter(r=>stats||!r.archived).map(r=><option key={r.id} value={r.id}>{r.name}{r.archived?' (archived)':''}</option>)}<option value={EVERYONE}>Everyone</option></select><G name="down" size={14}/></label></div></header>
 }
 function VNav({tab,onTab}) {return <nav className="v-nav" aria-label="Main navigation">{[['today','Today'],['shelf','Library'],['stats','Insights'],['settings','Settings']].map(([id,label])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>onTab(id)}><span><G name={id==='shelf'?'library':id==='stats'?'insights':id} size={21}/></span>{label}</button>)}</nav>}
 function Sheet({title,children,onClose}) {
@@ -938,7 +939,7 @@ function VFamily({readers,books,onSelect}){return <section className="v-panel v-
 function TodayV3({books,allBooks,readers,selected,onSelect,onOpen,onLog,onCloseDay,onAdd,onLibrary}) {
  const active=books.filter(b=>!b.archived&&!b.paused&&!isFinished(b)),d=readerDay(books),ordered=[...active].sort((a,b)=>Number(todayRemaining(b)>0)-Number(todayRemaining(a)>0)||a.dueDate.localeCompare(b.dueDate)),main=ordered.filter(b=>!isClosed(b)&&b.readingDays.includes(tkey())&&b.dueDate>=tkey()),other=ordered.filter(b=>!main.includes(b)),[expanded,setExpanded]=useState(false);
  const status=d.overdue?'Review past-due books':d.goalMet?'Goal met':d.closed?'Done for today':d.remaining?'In progress':d.extra?'Reading logged':'Rest day';
- return <main className="v-page"><p className="v-date">{getToday().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p><div className="v-title-row"><h1>Today’s reading</h1><VButton variant="icon" icon="plus" label="Add book" onClick={onAdd}/></div><section className="v-hero"><div className="v-hero-top"><span>{selected===EVERYONE?'Family target':selected===ME?'Daily target':findReader(readers,selected).name+'’s target'}</span><span className="v-status"><i/>{status}</span></div><div className="v-hero-number">{d.remaining}<span> pages left</span></div><Meter value={d.read} max={d.target} kind="gold"/><div className="v-hero-bottom"><span>{d.scheduled?d.read+' of '+d.target+' planned pages':'No pages scheduled today'}</span>{d.extra>0&&<span>+{d.extra} extra</span>}</div></section>{selected===EVERYONE&&readers.filter(r=>!r.archived).length>1&&<VFamily readers={readers} books={allBooks} onSelect={onSelect}/>}<div className="v-title-row v-section-title"><h2>{main.length?'Continue reading':'Your books'}</h2><VButton variant="text" onClick={onLibrary}>View library <G name="chevron" size={14}/></VButton></div>{(main.length?main:other.slice(0,2)).map(b=><VBookRow key={b.id} book={b} reader={selected===EVERYONE?findReader(readers,readerId(b)):null} onOpen={()=>onOpen(b.id)} onLog={()=>onLog(b.id)} onCloseDay={()=>onCloseDay(b.id)}/>)}{main.length>0&&other.length>0&&<><VButton variant="text" onClick={()=>setExpanded(v=>!v)}>{expanded?'Hide other books':'Other active books ('+other.length+')'} <G name="down" size={15}/></VButton>{expanded&&other.map(b=><VBookRow key={b.id} book={b} reader={selected===EVERYONE?findReader(readers,readerId(b)):null} onOpen={()=>onOpen(b.id)} onLog={()=>onLog(b.id)} onCloseDay={()=>onCloseDay(b.id)}/>)}</>}{!active.length&&<div className="v-empty"><G name="book" size={34}/><h2>No active books</h2><p>Add a book to start your next reading journey.</p><VButton icon="plus" onClick={onAdd}>Add book</VButton></div>}</main>
+ return <main className="v-page"><p className="v-date">{getToday().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p><div className="v-title-row"><h1>Today’s reading</h1><VButton variant="icon" icon="plus" label="Add book" onClick={onAdd}/></div><section className="v-hero"><div className="v-hero-top"><span>{selected===EVERYONE?'Family target':selected===ME?'Daily target':findReader(readers,selected).name+'’s target'}</span><span className="v-status"><i/>{status}</span></div><div className="v-hero-number">{d.remaining}<span> pages left</span></div><Meter value={d.read} max={d.target} kind={d.goalMet?"gold":"hero"}/><div className="v-hero-bottom"><span>{d.scheduled?d.read+' of '+d.target+' planned pages':'No pages scheduled today'}</span>{d.extra>0&&<span>+{d.extra} extra</span>}</div></section>{selected===EVERYONE&&readers.filter(r=>!r.archived).length>1&&<VFamily readers={readers} books={allBooks} onSelect={onSelect}/>}<div className="v-title-row v-section-title"><h2>{main.length?'Continue reading':'Your books'}</h2><VButton variant="text" onClick={onLibrary}>View library <G name="chevron" size={14}/></VButton></div>{(main.length?main:other.slice(0,2)).map(b=><VBookRow key={b.id} book={b} reader={selected===EVERYONE?findReader(readers,readerId(b)):null} onOpen={()=>onOpen(b.id)} onLog={()=>onLog(b.id)} onCloseDay={()=>onCloseDay(b.id)}/>)}{main.length>0&&other.length>0&&<><VButton variant="text" onClick={()=>setExpanded(v=>!v)}>{expanded?'Hide other books':'Other active books ('+other.length+')'} <G name="down" size={15}/></VButton>{expanded&&other.map(b=><VBookRow key={b.id} book={b} reader={selected===EVERYONE?findReader(readers,readerId(b)):null} onOpen={()=>onOpen(b.id)} onLog={()=>onLog(b.id)} onCloseDay={()=>onCloseDay(b.id)}/>)}</>}{!active.length&&<div className="v-empty"><G name="book" size={34}/><h2>No active books</h2><p>Add a book to start your next reading journey.</p><VButton icon="plus" onClick={onAdd}>Add book</VButton></div>}</main>
 }
 function LibraryV3({books,readers,selected,onOpen,onAdd}){
  const [filter,setFilter]=useState('reading'),[query,setQuery]=useState('');

@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22" fill="#FAF8F2"/>
-  <defs>
-    <clipPath id="fill">
-      <rect x="0" y="42" width="100" height="58"/>
-    </clipPath>
-  </defs>
-  <path d="M28 18 H72 V88 L50 74 L28 88 Z" fill="none" stroke="#E6E2D9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M28 18 H72 V88 L50 74 L28 88 Z" fill="#2C5F5D" clip-path="url(#fill)"/>
-  <path d="M28 18 H72 V88 L50 74 L28 88 Z" fill="none" stroke="#2C5F5D" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#fill)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#244F47"/><g transform="translate(14 23) scale(.72)"><path d="M8 12 C19 6 32 4 45 11 C53 15 49 21 42 25 C32 30 33 35 45 41 C55 46 53 51 44 56 C39 59 35 62 32 66 C24 62 16 61 8 64 Z" fill="#F7F6F0"/><path d="M58 12 C70 5 83 6 92 12 V64 C75 59 62 60 43 70 C46 64 54 60 60 55 C70 46 64 43 52 37 C43 32 44 29 52 24 C60 19 62 16 58 12 Z" fill="#F7F6F0"/></g></svg>
