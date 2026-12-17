@@ -2,12 +2,20 @@ import {useEffect,useRef,useState} from 'react';
 import {cloud,readFamily,writeFamily,canonical,syncDecision} from './cloud.mjs';
 
 const META='pace_cloud_sync_v1';
+const RECOVERY='pace_cloud_recovery_v1';
+function loadRecovery(){try{const r=JSON.parse(localStorage.getItem(RECOVERY));return r&&validShape(r.payload)?r:null}catch{return null}}
 function loadMeta(){try{return JSON.parse(localStorage.getItem(META))||null}catch{return null}}
 function storeMeta(m){try{localStorage.setItem(META,JSON.stringify(m));return true}catch{return false}}
-function download(value,label){const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='pace-'+label+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function download(value,label){const payload={exportedAt:new Date().toISOString(),version:2,books:value.books,readers:value.readers};const u=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='pace-'+label+'-'+payload.exportedAt.slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 function validShape(p){return p&&Array.isArray(p.books)&&Array.isArray(p.readers)&&p.readers.length>0}
 export function useCloudLibrary({library,applyLibrary,validate,enabled,saveError}){
   const [profileBusy,setProfileBusy]=useState(false),[profileMessage,setProfileMessage]=useState('');
+  const [recovery,setRecovery]=useState(loadRecovery);
+  function saveRecovery(payload,source){
+    const copy={payload,source,savedAt:new Date().toISOString()};
+    try{localStorage.setItem(RECOVERY,JSON.stringify(copy));}catch{throw Error('Could not save the safety backup on this device. No library was replaced. Free up local storage and try again.')}
+    setRecovery(copy);
+  }
   const [session,setSession]=useState(null),[status,setStatus]=useState('Local only'),[busy,setBusy]=useState(false),[review,setReview]=useState(null),[active,setActive]=useState(false),[last,setLast]=useState(null);
   const latest=useRef(library);latest.current=library;
   const sessionRef=useRef(null),activeRef=useRef(false),lock=useRef(false),reviewRef=useRef(null),meta=useRef(loadMeta()),generation=useRef(0),blocked=useRef(false),saveErrorRef=useRef(saveError);saveErrorRef.current=saveError;
@@ -61,17 +69,17 @@ export function useCloudLibrary({library,applyLibrary,validate,enabled,saveError
     const r=reviewRef.current;if(!r||lock.current||!sessionRef.current)return;
     if(blocked.current||saveErrorRef.current){setStatus('Local storage needs attention — export a backup');return}
     if(canonical(latest.current)!==r.local){setReviewState(null);setStatus('Local library changed — review again');return}
-    lock.current=true;setBusy(true);const g=generation.current;
+    lock.current=true;setBusy(true);setStatus('Saving your library…');const g=generation.current;
     try{
       const fresh=await readFamily();if(generation.current!==g)return;
       if(fresh.id!==r.row.id||fresh.revision!==r.row.revision||canonical(latest.current)!==r.local){setReviewState(null);setStatus('Library changed — review again');return}
       if(choice==='cloud'){
         if(!r.remote)throw Error('There is no cloud library yet.');
-        download(latest.current,'before-cloud-restore');
+        saveRecovery(latest.current,'device');
         if(!applyLibrary(r.remote))throw Error('Could not save cloud data locally.');
         acceptMeta(fresh,r.remote);
       }else if(choice==='local'){
-        if(r.remote!==null)download(r.remote,'before-cloud-replace');
+        if(r.remote!==null)saveRecovery(r.remote,'cloud');
         const snapshot=latest.current;
         const saved=await writeFamily(fresh.id,fresh.revision,snapshot);if(generation.current!==g)return;
         acceptMeta(saved,snapshot);
@@ -114,5 +122,6 @@ export function useCloudLibrary({library,applyLibrary,validate,enabled,saveError
     try{const {error}=await cloud.auth.signOut({scope:'local'});if(error)throw error;setStatus('Local only — library retained')}
     catch(e){setStatus('Sign-out failed: '+e.message)}
   }
-  return {available:!!cloud&&enabled,session,status,busy,review,active,last,profileBusy,profileMessage,linkedReaderId:session?.user?.user_metadata?.pace_reader_id||null,linkReader,signIn,signOut,connect:()=>sync('connect'),sync:()=>sync('auto'),resolve,cancel:()=>{disconnect();setStatus('Local only — changes retained')},download};
+  return {available:!!cloud&&enabled,session,status,busy,review,active,last,recovery,profileBusy,profileMessage,linkedReaderId:session?.user?.user_metadata?.pace_reader_id||null,linkReader,signIn,signOut,connect:()=>sync('connect'),sync:()=>sync('auto'),resolve,cancel:()=>{disconnect();setStatus('Local only — changes retained')},download,downloadRecovery:()=>{if(recovery)download(recovery.payload,'recovery-'+recovery.source)}};
 }
+
