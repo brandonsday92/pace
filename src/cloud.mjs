@@ -1,9 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 const url=import.meta.env.VITE_SUPABASE_URL;
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-// Set false only in a reviewed production release. The Design Lab never creates a Supabase client.
-export const DESIGN_LAB=true;
-export const cloud=!DESIGN_LAB&&url&&key?createClient(url,key):null;
+// Preview deployments must never connect to the shared household.
+export const DESIGN_LAB=false;
+const productionHost=import.meta.env.VITE_PACE_CLOUD_HOST || 'reading-tracker-pearl.vercel.app';
+const isProductionHost=typeof window!=='undefined' && window.location.hostname===productionHost && window.location.protocol==='https:' && !globalThis.PACE_PREVIEW && new URLSearchParams(window.location.search).get('preview')!=='1';
+export const cloud=!DESIGN_LAB&&isProductionHost&&url&&key?createClient(url,key):null;
 export async function readFamily(){
   if(!cloud)throw Error('Cloud is not configured.');
   const {data,error}=await cloud.from('pace_households').select('id,name,payload,revision,updated_at').single();
