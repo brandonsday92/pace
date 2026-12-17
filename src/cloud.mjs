@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 const url=import.meta.env.VITE_SUPABASE_URL;
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-export const cloud=url&&key?createClient(url,key):null;
+// Set false only in a reviewed production release. The Design Lab never creates a Supabase client.
+export const DESIGN_LAB=true;
+export const cloud=!DESIGN_LAB&&url&&key?createClient(url,key):null;
 export async function readFamily(){
   if(!cloud)throw Error('Cloud is not configured.');
   const {data,error}=await cloud.from('pace_households').select('id,name,payload,revision,updated_at').single();
@@ -28,3 +30,4 @@ export function syncDecision(local,remote,base){
   if(r===base)return 'push';
   return 'conflict';
 }
+
